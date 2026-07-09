@@ -44,7 +44,7 @@ let maxY;
 async function loadLocationData() {
     statusText.textContent = "Loading location data..."; //Getting API data takes time!!
 
-    const response = await fetch ("/api/location"); //GET DATA WAIT FOR THE DATA BEFORE PROCEEDING
+    const response = await fetch ("/api/location"); //GET DATA, WAIT FOR THE DATA BEFORE PROCEEDING
 
     //API RESPOND COME BACK AS JSON FILE
     locationData = await response.json(); //convert json -> javascript list/object
@@ -88,13 +88,13 @@ function scalePoint(point) {
     screenY = trackHeight - screenY;
 
     // Manual dot alignment controls
-    const scale = 0.95;
+    const scale = 0.97;
 
     //Move dot left/right
-    const offsetX = 6;
+    const offsetX = 7;
 
-    //Move it up/down
-    const offsetY = 3;
+    //Move it down/up
+    const offsetY = 10;
 
     screenX = trackWidth / 2 + (screenX - trackWidth / 2) * scale + offsetX;
     screenY = trackHeight / 2 + (screenY - trackHeight / 2) * scale + offsetY;
