@@ -28,12 +28,15 @@ const statusText = document.getElementById("status");
 const playButton = document.getElementById("play-button");
 const pauseButton = document.getElementById("pause-button");
 const trackArea = document.getElementById("track-area");
+const pitStopBox = document.getElementById("pit-stop-box");
+const dotLabel = document.getElementById("dot-label");
 
 let locationData = []; // this list will store API data from /api/location
 let currentIndex = 0; // tell us which point is currently showing -> each time the dots move -> +1 index
 let intervalId = null; // stores animation timer -> if not running, NULL
 let holdIntervalId = null; //For the holding on the back/forward buttons
 let holdSpeed = 1; 
+let pitStops = [];
 
 let minX;
 let maxX;
@@ -56,6 +59,19 @@ async function loadLocationData() {
     console.log(locationData);
 }
 
+async function loadPitStopData() {
+    const response = await fetch("/api/pits");
+
+    if (!response.ok) {
+        console.log("No pit stop data found.");
+        pitStops = [];
+        return;
+    }
+
+    pitStops = await response.json();
+
+    console.log("Pit stops:", pitStops);
+}
 
 function calculateBounds() {
     minX = Math.min(...locationData.map(point => point.x));
@@ -136,6 +152,8 @@ function showDtoAtCurrentIndex() {
     dot.style.left = scaledPoint.x + "px";
     dot.style.top = scaledPoint.y + "px";
 
+    updatePitStopUI(point, scaledPoint);
+
     statusText.textContent = `Point ${currentIndex + 1} of ${locationData.length}`;
 } 
 
@@ -180,7 +198,12 @@ pauseButton.addEventListener("click", () => {
     statusText.textContent = "Paused";
 })
 
-loadLocationData();
+async function startVisualizer() {
+    await loadLocationData();
+    await loadPitStopData();
+}
+
+startVisualizer();
 
 const backwardButton = document.getElementById("backward-button");
 const forwardButton = document.getElementById("forward-button");
@@ -210,3 +233,41 @@ forwardButton.addEventListener("touchstart", () => {
 backwardButton.addEventListener("touchend", stopHolding);
 forwardButton.addEventListener("touchend", stopHolding);
 
+//Check if the current dot is in pit stop
+function getCurrentPitStop(point) {
+    const currentTime = new Date(point.date).getTime();
+
+    for (const pitStop of pitStops) {
+        const pitTime = new Date(pitStop.date).getTime();
+
+        const differenceInSeconds = Math.abs(currentTime - pitTime) / 1000;
+
+        if (differenceInSeconds <= 15) {
+            return pitStop;
+        }
+    }
+
+    return null;
+}
+
+//Show or hide the pit stop UI
+function updatePitStopUI(point, scaledPoint) {
+    const pitStop = getCurrentPitStop(point);
+
+    if (pitStop === null) {
+        pitStopBox.style.display = "none";
+        dotLabel.style.display = "none";
+        return;
+    }
+
+    const duration = pitStop.lane_duration ?? pitStop.pit_duration ?? "unknown";
+
+    pitStopBox.style.display = "block";
+    pitStopBox.textContent = `PIT STOP - Lap ${pitStop.lap_number}`;
+
+    dotLabel.style.display = "block";
+    dotLabel.textContent = `Pit stop ${duration}s`;
+
+    dotLabel.style.left = scaledPoint.x + 18 + "px";
+    dotLabel.style.top = scaledPoint.y - 20 + "px";
+}

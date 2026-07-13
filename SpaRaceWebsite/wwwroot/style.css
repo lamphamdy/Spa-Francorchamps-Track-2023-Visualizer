@@ -31,6 +31,40 @@ body {
     transform: translate(-50%, -50%);
 }
 
+#pit-stop-box {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+
+    background-color: rgba(130, 0, 0, 0.9);
+    color: white;
+
+    padding: 12px 18px;
+    border-radius: 10px;
+
+    font-size: 22px;
+    font-weight: bold;
+
+    display: none;
+    z-index: 10;
+}
+
+#dot-label {
+    position: absolute;
+
+    background-color: rgba(0, 0, 0, 0.75);
+    color: white;
+
+    padding: 4px 8px;
+    border-radius: 6px;
+
+    font-size: 14px;
+    white-space: nowrap;
+
+    display: none;
+    z-index: 10;
+}
+
 button {
     padding: 10px 20px;
     margin: 10px;
