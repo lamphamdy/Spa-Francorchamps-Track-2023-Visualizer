@@ -37,6 +37,7 @@ let intervalId = null; // stores animation timer -> if not running, NULL
 let holdIntervalId = null; //For the holding on the back/forward buttons
 let holdSpeed = 1; 
 let pitStops = [];
+let pitStopDotIndexes = [];
 
 let minX;
 let maxX;
@@ -71,6 +72,39 @@ async function loadPitStopData() {
     pitStops = await response.json();
 
     console.log("Pit stops:", pitStops);
+}
+
+function findPitStopDotIndexes() {
+    pitStopDotIndexes = [];
+
+    pitStops.forEach((pitStop) => {
+        const pitTime = new Date(pitStop.date).getTime();
+
+        let closestIndex = 0;
+        let smallestDifference = Infinity;
+
+        locationData.forEach((point, index) => {
+            const pointTime = new Date(point.date).getTime();
+            const difference = Math.abs(pointTime - pitTime);
+
+            if (difference < smallestDifference) {
+                smallestDifference = difference;
+                closestIndex = index;
+            }
+        });
+
+        pitStopDotIndexes.push({
+            index: closestIndex,
+            lapNumber: pitStop.lap_number,
+            duration: pitStop.lane_duration ?? pitStop.pit_duration ?? "unknown",
+            differenceSeconds: smallestDifference / 1000
+        });
+
+        console.log(
+            `Pit stop lap ${pitStop.lap_number} closest dot index: ${closestIndex}`,
+            `difference: ${smallestDifference / 1000} seconds`
+        );
+    });
 }
 
 function calculateBounds() {
@@ -125,7 +159,7 @@ function scalePoint(point) {
 //Each time it runs IT START FROM THE PREVIOUS POSITION
 function moveDot() {
     //Conditional: If there is not location -> return
-    showDtoAtCurrentIndex();
+    showDotAtCurrentIndex();
 
     currentIndex++;
 
@@ -135,35 +169,47 @@ function moveDot() {
 }
 
 //Need a function for showing the current point when holding the back/forward buttons
-function showDtoAtCurrentIndex() {
-
-    //Conditional: If there is not location -> return
-    if (locationData.length === 0){
+function showDotAtCurrentIndex() {
+    if (locationData.length === 0) {
         return;
     }
-    
-    if ( currentIndex < 0) {
+
+    if (currentIndex < 0) {
         currentIndex = 0;
+    }
+
+    if (currentIndex >= locationData.length) {
+        currentIndex = locationData.length - 1;
     }
 
     const point = locationData[currentIndex];
     const scaledPoint = scalePoint(point);
-    
+
     dot.style.left = scaledPoint.x + "px";
     dot.style.top = scaledPoint.y + "px";
 
-    updatePitStopUI(point, scaledPoint);
+    updatePitStopUI(scaledPoint);
 
     statusText.textContent = `Point ${currentIndex + 1} of ${locationData.length}`;
-} 
+}
 
-function startHolding (direction) {
-    stopHolding(); //Stop any previous holding interval
+function startHolding(direction) {
+    stopHolding();
 
     holdSpeed = 1;
 
     holdIntervalId = setInterval(() => {
         currentIndex += direction * holdSpeed;
+
+        if (currentIndex <= 0) {
+            currentIndex = 0;
+            stopHolding();
+        }
+
+        if (currentIndex >= locationData.length - 1) {
+            currentIndex = locationData.length - 1;
+            stopHolding();
+        }
 
         showDotAtCurrentIndex();
 
@@ -201,6 +247,8 @@ pauseButton.addEventListener("click", () => {
 async function startVisualizer() {
     await loadLocationData();
     await loadPitStopData();
+
+    findPitStopDotIndexes();
 }
 
 startVisualizer();
@@ -234,16 +282,12 @@ backwardButton.addEventListener("touchend", stopHolding);
 forwardButton.addEventListener("touchend", stopHolding);
 
 //Check if the current dot is in pit stop
-function getCurrentPitStop(point) {
-    const currentTime = new Date(point.date).getTime();
+function getCurrentPitStop() {
+    for (const pitStopDot of pitStopDotIndexes) {
+        const distanceFromPitDot = Math.abs(currentIndex - pitStopDot.index);
 
-    for (const pitStop of pitStops) {
-        const pitTime = new Date(pitStop.date).getTime();
-
-        const differenceInSeconds = Math.abs(currentTime - pitTime) / 1000;
-
-        if (differenceInSeconds <= 15) {
-            return pitStop;
+        if (distanceFromPitDot <= 50) {
+            return pitStopDot;
         }
     }
 
@@ -251,8 +295,8 @@ function getCurrentPitStop(point) {
 }
 
 //Show or hide the pit stop UI
-function updatePitStopUI(point, scaledPoint) {
-    const pitStop = getCurrentPitStop(point);
+function updatePitStopUI(scaledPoint) {
+    const pitStop = getCurrentPitStop();
 
     if (pitStop === null) {
         pitStopBox.style.display = "none";
@@ -260,13 +304,11 @@ function updatePitStopUI(point, scaledPoint) {
         return;
     }
 
-    const duration = pitStop.lane_duration ?? pitStop.pit_duration ?? "unknown";
-
     pitStopBox.style.display = "block";
-    pitStopBox.textContent = `PIT STOP - Lap ${pitStop.lap_number}`;
+    pitStopBox.textContent = `PIT STOP - Lap ${pitStop.lapNumber}`;
 
     dotLabel.style.display = "block";
-    dotLabel.textContent = `Pit stop ${duration}s`;
+    dotLabel.textContent = `Pit stop ${pitStop.duration}s`;
 
     dotLabel.style.left = scaledPoint.x + 18 + "px";
     dotLabel.style.top = scaledPoint.y - 20 + "px";
