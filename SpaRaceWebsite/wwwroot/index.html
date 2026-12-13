@@ -1,23 +1,110 @@
 <!DOCTYPE html>
 <html>
 <head>
+    <meta charset="UTF-8">
     <title>Spa Race Website</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <h1>Spa-Francorchamps 2023 Race Visualizer</h1>
 
-    <div id="track-area">
-        <div id="driver-dot"></div>
-        <div id="pit-stop-box">PIT STOP</div>
-        <div id="dot-label">Pit stop</div>
+    <div id="dashboard">
+
+    <!-- LEFT: live car data -->
+    <div id="telemetry-panel" class="side-panel">
+        <h2>Car</h2>
+
+        <div class="stat">
+            <div class="stat-label">Speed</div>
+            <div class="stat-value"><span id="speed-value">0</span> <small>km/h</small></div>
+        </div>
+
+        <div class="stat">
+            <div class="stat-label">Gear</div>
+            <div class="stat-value big" id="gear-value">N</div>
+        </div>
+
+        <div class="stat">
+            <div class="stat-label">RPM</div>
+            <div class="stat-value" id="rpm-value">0</div>
+            <div class="bar"><div class="bar-fill" id="rpm-bar"></div></div>
+        </div>
+
+        <div class="stat">
+            <div class="stat-label">Throttle</div>
+            <div class="bar"><div class="bar-fill throttle" id="throttle-bar"></div></div>
+        </div>
+
+        <div class="stat">
+            <div class="stat-label">Brake</div>
+            <!-- OpenF1 only gives brake on/off (no pressure), so this is a light, not a bar -->
+            <div class="brake-light" id="brake-light">OFF</div>
+        </div>
     </div>
 
-    <div id="controls">
-        <button id="backward-button">Hold Back</button>
-        <button id="play-button">Play</button>
-        <button id="pause-button">Pause</button>
-        <button id="forward-button">Hold Forward</button>
+    <!-- track-area is the "camera" window; track-map is the map that moves/zooms inside it -->
+    <div id="track-area">
+        <div id="track-map">
+            <div id="driver-dot"></div>
+            <div id="dot-label">Pit stop</div>
+        </div>
+
+        <!-- These stay fixed in the corners while the map moves -->
+        <div id="lap-display">Lap -</div>
+        <div id="pit-stop-box">PIT STOP</div>
+
+        <div id="zoom-controls">
+            <button id="zoom-in-button" title="Zoom in">+</button>
+            <span id="zoom-level">1x</span>
+            <button id="zoom-out-button" title="Zoom out">−</button>
+        </div>
+    </div>
+
+    <!-- RIGHT: lap timing -->
+    <div id="timing-panel" class="side-panel">
+        <h2>Timing</h2>
+
+        <div class="stat">
+            <div class="stat-label">Current lap</div>
+            <div class="stat-value" id="current-lap-time">--</div>
+        </div>
+
+        <div class="stat">
+            <div class="stat-label">Last lap</div>
+            <div class="stat-value" id="last-lap-time">--</div>
+            <div class="sectors">
+                <span>S1 <b id="sector-1">--</b></span>
+                <span>S2 <b id="sector-2">--</b></span>
+                <span>S3 <b id="sector-3">--</b></span>
+            </div>
+        </div>
+
+        <div class="stat">
+            <div class="stat-label">Best lap</div>
+            <div class="stat-value best" id="best-lap-time">--</div>
+            <div class="stat-note" id="best-lap-number"></div>
+        </div>
+    </div>
+
+    </div>
+
+    <!-- &#xFE0E; keeps the symbols as plain text instead of colour emoji -->
+    <!-- both button bars sit on one row to save height -->
+    <div id="control-row">
+    <div id="controls" class="control-bar">
+        <button id="backward-button" class="control-button" title="Hold to rewind">&#x25C0;&#xFE0E;&#x25C0;&#xFE0E; Hold Back</button>
+        <!-- one button: shows Play when paused, Pause when playing -->
+        <button id="play-button" class="control-button primary">&#x25B6;&#xFE0E; Play</button>
+        <button id="forward-button" class="control-button" title="Hold to fast-forward">Hold Forward &#x25B6;&#xFE0E;&#x25B6;&#xFE0E;</button>
+    </div>
+
+    <div id="camera-controls" class="control-bar">
+        <label for="lap-select" class="control-label">Jump to lap</label>
+        <select id="lap-select" class="control-select" disabled>
+            <option>Loading...</option>
+        </select>
+        <button id="follow-button" class="control-button">&#x25CE; Follow Dot: Off</button>
+    </div>
     </div>
 
     <p id="status">Waiting...</p>
